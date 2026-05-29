@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/analysis_models.dart';
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/locale_format.dart';
 import '../widgets/empty_state.dart';
 
-/// Summary History — header gradien, pencarian, statistik, daftar kartu.
+/// Riwayat ringkasan — pencarian teks, statistik, daftar kartu.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -30,20 +32,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
         .where(
           (e) =>
               e.title.toLowerCase().contains(t) ||
-              e.preview.toLowerCase().contains(t),
+              e.preview.toLowerCase().contains(t) ||
+              e.originalText.toLowerCase().contains(t) ||
+              e.summaryText.toLowerCase().contains(t),
         )
         .toList();
   }
 
   Future<void> _confirmDelete(BuildContext context, HistoryEntry e) async {
+    final loc = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete entry?'),
+        title: Text(loc.deleteEntryTitle),
         content: Text(e.title),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(loc.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(loc.delete)),
         ],
       ),
     );
@@ -55,20 +60,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   void _openEntry(BuildContext context, HistoryEntry e) {
     context.read<AppState>().restoreFromHistory(e);
     Navigator.of(context).pushNamed('/result');
-  }
-
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  String _formatDateTime(String iso) {
-    final d = DateTime.tryParse(iso);
-    if (d == null) return '';
-    final h = d.hour > 12 ? d.hour - 12 : (d.hour == 0 ? 12 : d.hour);
-    final am = d.hour >= 12 ? 'PM' : 'AM';
-    final mm = d.minute.toString().padLeft(2, '0');
-    return '${_months[d.month - 1]} ${d.day}, ${d.year} $h:$mm $am';
   }
 
   int _countThisWeek(List<HistoryEntry> list) {
@@ -89,10 +80,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     final app = context.watch<AppState>();
-    final entries = _filtered(app.history, _search.text);
-    final scheme = Theme.of(context).colorScheme;
     final all = app.history;
+    final entries = _filtered(all, _search.text);
+    final scheme = Theme.of(context).colorScheme;
     final total = all.length;
     final week = _countThisWeek(all);
     final month = _countThisMonth(all);
@@ -124,7 +116,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Column(
                     children: [
                       Text(
-                        'Summary History',
+                        loc.historyTitle,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                               color: Colors.white,
@@ -133,7 +125,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Your previous summaries and analyses',
+                        loc.historySubtitle,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Colors.white.withValues(alpha: 0.92),
@@ -150,7 +142,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               child: TextField(
                 controller: _search,
                 decoration: InputDecoration(
-                  hintText: 'Search your summaries...',
+                  hintText: loc.searchHint,
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
                   fillColor: scheme.surface,
@@ -171,11 +163,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  Expanded(child: _StatMiniCard(value: '$total', label: 'Total', valueColor: scheme.onSurface)),
+                  Expanded(child: _StatMiniCard(value: '$total', label: loc.statTotal, valueColor: scheme.onSurface)),
                   const SizedBox(width: 10),
-                  Expanded(child: _StatMiniCard(value: '$week', label: 'This Week', valueColor: scheme.primary)),
+                  Expanded(child: _StatMiniCard(value: '$week', label: loc.statThisWeek, valueColor: scheme.primary)),
                   const SizedBox(width: 10),
-                  Expanded(child: _StatMiniCard(value: '$month', label: 'This Month', valueColor: AppColors.gradientEnd)),
+                  Expanded(child: _StatMiniCard(value: '$month', label: loc.statThisMonth, valueColor: AppColors.gradientEnd)),
                 ],
               ),
             ),
@@ -184,10 +176,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               child: entries.isEmpty
                   ? EmptyState(
                       icon: all.isEmpty ? Icons.history_edu_outlined : Icons.search_off_rounded,
-                      title: all.isEmpty ? 'No summaries yet' : 'No matches',
-                      subtitle: all.isEmpty
-                          ? 'Summaries you create will appear here.'
-                          : 'Try a different search.',
+                      title: all.isEmpty ? loc.noSummariesYet : loc.noMatches,
+                      subtitle: all.isEmpty ? loc.historyEmptyHint : loc.searchEmptyHint,
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -197,7 +187,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         final e = entries[i];
                         return _HistoryListCard(
                           entry: e,
-                          formattedDate: _formatDateTime(e.createdAt),
+                          formattedDate: formatHistoryDateTime(context, e.createdAt),
+                          wordsReduced: loc.wordsReduced(e.wordsBefore, e.wordsAfter),
+                          percentReduced: loc.percentReduced(e.reductionPct),
                           onTap: () => _openEntry(context, e),
                           onDelete: () => _confirmDelete(context, e),
                         );
@@ -265,12 +257,16 @@ class _HistoryListCard extends StatelessWidget {
   const _HistoryListCard({
     required this.entry,
     required this.formattedDate,
+    required this.wordsReduced,
+    required this.percentReduced,
     required this.onTap,
     required this.onDelete,
   });
 
   final HistoryEntry entry;
   final String formattedDate;
+  final String wordsReduced;
+  final String percentReduced;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
@@ -351,14 +347,14 @@ class _HistoryListCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${entry.wordsBefore} — ${entry.wordsAfter} words',
+                      wordsReduced,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                     ),
                   ),
                   Text(
-                    '${entry.reductionPct}% reduced',
+                    percentReduced,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: const Color(0xFF059669),
                           fontWeight: FontWeight.w700,

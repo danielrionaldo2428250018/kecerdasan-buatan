@@ -12,7 +12,6 @@ const _kKeyOpenai = 'auto_summary_key_openai_v1';
 const _kKeyAnthropic = 'auto_summary_key_anthropic_v1';
 const _kKeyGemini = 'auto_summary_key_gemini_v1';
 const _kMainTab = 'auto_summary_main_tab_v1';
-const _kNotifications = 'auto_summary_notifications_v1';
 
 class StorageService {
   StorageService(this._prefs);
@@ -72,13 +71,9 @@ class StorageService {
     await _prefs.remove(_kKeyGemini);
   }
 
-  int loadMainTabIndex() => (_prefs.getInt(_kMainTab) ?? 0).clamp(0, 3);
+  int loadMainTabIndex() => (_prefs.getInt(_kMainTab) ?? 0).clamp(0, 2);
 
-  Future<void> saveMainTabIndex(int index) => _prefs.setInt(_kMainTab, index.clamp(0, 3));
-
-  bool loadNotificationsEnabled() => _prefs.getBool(_kNotifications) ?? true;
-
-  Future<void> saveNotificationsEnabled(bool v) => _prefs.setBool(_kNotifications, v);
+  Future<void> saveMainTabIndex(int index) => _prefs.setInt(_kMainTab, index.clamp(0, 2));
 }
 
 AiProvider parseProvider(String s) {

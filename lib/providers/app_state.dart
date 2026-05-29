@@ -29,7 +29,6 @@ class AppState extends ChangeNotifier {
   bool darkMode = false;
 
   int mainTabIndex = 0;
-  bool notificationsEnabled = true;
 
   AiProvider aiProvider = AiProvider.gemini;
   String model = '';
@@ -50,7 +49,6 @@ class AppState extends ChangeNotifier {
     history = _storage.loadHistory();
     darkMode = _storage.loadDarkMode();
     mainTabIndex = _storage.loadMainTabIndex();
-    notificationsEnabled = _storage.loadNotificationsEnabled();
     aiProvider = parseProvider(_storage.loadProvider());
     model = _storage.loadModel();
     apiKeyOpenai = _storage.loadKeyOpenai();
@@ -117,14 +115,8 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setMainTabIndex(int index) async {
-    mainTabIndex = index.clamp(0, 3);
+    mainTabIndex = index.clamp(0, 2);
     await _storage.saveMainTabIndex(mainTabIndex);
-    notifyListeners();
-  }
-
-  Future<void> setNotificationsEnabled(bool v) async {
-    notificationsEnabled = v;
-    await _storage.saveNotificationsEnabled(v);
     notifyListeners();
   }
 
@@ -184,13 +176,14 @@ class AppState extends ChangeNotifier {
   Future<void> finalizeSummarize({
     required String originalText,
     required AnalysisResult analysis,
+    required String defaultEntryTitle,
   }) async {
     lastOriginalText = originalText;
     lastAnalysis = analysis;
 
     final first = originalText.trim();
     final titleCandidate = first.split(RegExp(r'[.\n]')).first.trim();
-    var title = titleCandidate.isEmpty ? 'Ringkasan dokumen' : titleCandidate;
+    var title = titleCandidate.isEmpty ? defaultEntryTitle : titleCandidate;
     if (title.length > 56) title = '${title.substring(0, 53)}…';
 
     await addHistory(
@@ -217,9 +210,7 @@ class AppState extends ChangeNotifier {
   Future<String> summarizeWithSystemGemini(String text) async {
     final key = apiKeyGemini.trim();
     if (key.isEmpty) {
-      throw Exception(
-        'Gemini API key missing. Developer: set GEMINI_API_KEY in assets/.env or --dart-define.',
-      );
+      throw StateError('gemini_api_missing');
     }
     final m = model.trim().isEmpty ? ai_svc.defaultModelFor(AiProvider.gemini) : model.trim();
     return ai_svc.summarizeGemini(text, key, m);

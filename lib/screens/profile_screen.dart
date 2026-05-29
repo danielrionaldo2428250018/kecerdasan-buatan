@@ -6,7 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
+import '../widgets/language_settings_section.dart';
 import '../widgets/section_header.dart';
+import '../l10n/app_localizations.dart';
 
 /// Profil tanpa input API key — Gemini hanya dari build (assets/.env / dart-define).
 class ProfileScreen extends StatefulWidget {
@@ -31,18 +33,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _confirmClear(BuildContext context, AppState app) async {
+    final loc = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Clear local data?'),
-        content: const Text(
-          'History on this device will be removed. Your summarization settings are kept.',
-        ),
+        title: Text(loc.clearHistoryTitle),
+        content: Text(loc.clearHistoryBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(loc.cancel)),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Clear'),
+            child: Text(loc.delete),
           ),
         ],
       ),
@@ -51,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await app.clearHistoryAndKeys();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('History cleared.')),
+          SnackBar(content: Text(loc.historyCleared)),
         );
       }
     }
@@ -67,6 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final loc = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final geminiReady = app.systemGeminiConfigured;
 
@@ -74,7 +76,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: CustomScrollView(
         slivers: [
           SliverAppBar.large(
-            title: const Text('Profile'),
+            title: Text(loc.profileTitle),
             flexibleSpace: FlexibleSpaceBar(
               background: DecoratedBox(
                 decoration: BoxDecoration(
@@ -111,16 +113,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              geminiReady ? 'AI summarization ready' : 'AI key not in build',
+                              geminiReady ? loc.aiReady : loc.aiNotInBuild,
                               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w700,
                                   ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              geminiReady
-                                  ? 'Gemini is configured by the developer (bundled). Users do not enter an API key.'
-                                  : 'Heuristic mode still works. For AI, the developer must set GEMINI_API_KEY in assets/.env.',
+                              geminiReady ? loc.aiReadyBody : loc.aiNotBody,
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                     height: 1.35,
@@ -133,8 +133,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                const SectionHeader(
-                  title: 'Appearance & preferences',
+                const LanguageSettingsSection(),
+                const SizedBox(height: AppSpacing.lg),
+                SectionHeader(
+                  title: loc.appearanceSection,
                   uppercase: false,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -144,27 +146,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         secondary: Icon(Icons.dark_mode_outlined, color: scheme.primary),
-                        title: const Text('Dark mode'),
+                        title: Text(loc.darkMode),
                         value: app.darkMode,
                         onChanged: (v) => app.setDarkMode(v),
-                      ),
-                      const Divider(height: 1),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        secondary: Icon(Icons.notifications_outlined, color: scheme.primary),
-                        title: const Text('Notifications'),
-                        subtitle: Text(
-                          'Preference only (no push yet).',
-                          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                        ),
-                        value: app.notificationsEnabled,
-                        onChanged: (v) => app.setNotificationsEnabled(v),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                const SectionHeader(title: 'About', uppercase: false),
+                SectionHeader(title: loc.aboutSection, uppercase: false),
                 const SizedBox(height: AppSpacing.md),
                 AppCard(
                   child: Column(
@@ -172,24 +162,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(Icons.privacy_tip_outlined, color: scheme.primary),
-                        title: const Text('Privacy'),
-                        subtitle: const Text('When AI is on, text is sent to Google Gemini.'),
+                        title: Text(loc.privacy),
+                        subtitle: Text(loc.privacyBody),
                         onTap: () => _openUrl('https://policies.google.com/privacy'),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(Icons.help_outline_rounded, color: scheme.primary),
-                        title: const Text('Help'),
-                        subtitle: const Text('Use Heuristic Mode on Home for offline summaries.'),
+                        title: Text(loc.help),
+                        subtitle: Text(loc.helpBody),
                         onTap: () {},
                       ),
                       const Divider(height: 1),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(Icons.info_outline_rounded, color: scheme.primary),
-                        title: const Text('Version'),
-                        subtitle: Text(_version.isEmpty ? 'Auto Summary' : _version),
+                        title: Text(loc.version),
+                        subtitle: Text(_version.isEmpty ? loc.appTitle : _version),
                       ),
                     ],
                   ),
@@ -202,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   onPressed: () => _confirmClear(context, app),
                   icon: const Icon(Icons.delete_sweep_outlined),
-                  label: const Text('Clear history'),
+                  label: Text(loc.clearHistory),
                 ),
               ],
             ),

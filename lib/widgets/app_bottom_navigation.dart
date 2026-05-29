@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Bottom navigation konsisten (Home, History, Insights, Profile).
+import '../l10n/app_localizations.dart';
+
+/// Bottom navigation: Beranda, Riwayat, Profil.
 class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({
     super.key,
@@ -13,8 +15,9 @@ class AppBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final index = selectedIndex.clamp(0, 3);
+    final index = selectedIndex.clamp(0, 2);
 
     return NavigationBar(
       backgroundColor: scheme.surface,
@@ -24,26 +27,21 @@ class AppBottomNavigation extends StatelessWidget {
       selectedIndex: index,
       indicatorColor: scheme.primaryContainer.withValues(alpha: 0.65),
       onDestinationSelected: onDestinationSelected,
-      destinations: const [
+      destinations: [
         NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded),
-          label: 'Home',
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: loc.navHome,
         ),
         NavigationDestination(
-          icon: Icon(Icons.history_outlined),
-          selectedIcon: Icon(Icons.history_rounded),
-          label: 'History',
+          icon: const Icon(Icons.history_outlined),
+          selectedIcon: const Icon(Icons.history_rounded),
+          label: loc.navHistory,
         ),
         NavigationDestination(
-          icon: Icon(Icons.insights_outlined),
-          selectedIcon: Icon(Icons.insights_rounded),
-          label: 'Insights',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person_rounded),
-          label: 'Profile',
+          icon: const Icon(Icons.person_outline),
+          selectedIcon: const Icon(Icons.person_rounded),
+          label: loc.navProfile,
         ),
       ],
     );

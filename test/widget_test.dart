@@ -4,10 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auto_summary/main.dart';
 import 'package:auto_summary/providers/app_state.dart';
+import 'package:auto_summary/providers/locale_provider.dart';
 import 'package:auto_summary/services/storage_service.dart';
 
 void main() {
-  testWidgets('Auto Summary loads home', (tester) async {
+  testWidgets('app loads home', (tester) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -15,15 +16,21 @@ void main() {
     final appState = AppState(storage);
     await appState.load();
 
+    final localeProvider = LocaleProvider();
+    await localeProvider.ensureLoaded();
+
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: appState,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: appState),
+          ChangeNotifierProvider.value(value: localeProvider),
+        ],
         child: const AutoSummaryApp(),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Auto Summary'), findsWidgets);
-    expect(find.textContaining('Home'), findsWidgets);
+    expect(find.textContaining('AUTO-SUMMARY'), findsWidgets);
+    expect(find.textContaining('Beranda'), findsWidgets);
   });
 }

@@ -1,7 +1,7 @@
 name: auto_summary
-description: Aplikasi ringkasan teks berbasis AI dan heuristik.
+description: AUTO-SUMMARY — ringkasan teks berbasis AI (Gemini) dan heuristik.
 publish_to: "none"
-version: 2.0.1+1
+version: 1.0.1+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   shared_preferences: ^2.3.3
@@ -22,8 +25,26 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+  image: ^4.5.4
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  web:
+    generate: true
+  windows:
+    generate: true
+  macos:
+    generate: true
+  image_path: assets/icon/app_icon.png
+  adaptive_icon_background: "#5E35B1"
+  adaptive_icon_foreground: assets/icon/app_icon.png
 
 flutter:
+  generate: true
   uses-material-design: true
   assets:
     - assets/.env
+    - assets/.env.example
+    - assets/icon/

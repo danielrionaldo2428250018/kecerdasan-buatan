@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/app_state.dart';
 import '../services/text_utils.dart';
 import '../theme/app_theme.dart';
@@ -33,21 +34,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startSummarize() {
+    final loc = AppLocalizations.of(context)!;
     final app = context.read<AppState>();
     final text = _controller.text.trim();
     if (text.length < 12) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a bit more text to summarize (at least ~12 characters).')),
+        SnackBar(content: Text(loc.minTextError)),
       );
       return;
     }
     if (!_heuristicOnly && !app.systemGeminiConfigured) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'AI mode needs a Gemini key in the developer build (assets/.env). Turn on Heuristic Mode to run offline.',
-          ),
-        ),
+        SnackBar(content: Text(loc.apiKeyError)),
       );
       return;
     }
@@ -73,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final loc = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final raw = _controller.text;
     final chars = raw.length;
@@ -111,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Auto Summary',
+                            loc.appTitle,
                             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w800,
@@ -120,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'AI-powered text summarization using heuristic analysis.',
+                            loc.appSubtitle,
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                   color: Colors.white.withValues(alpha: 0.92),
                                   height: 1.35,
@@ -148,14 +147,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'How it works',
+                          loc.howItWorksTitle,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Heuristic mode analyzes your text by scoring sentences based on importance factors like word frequency, position, and length. When AI is enabled, Gemini refines a concise summary while keeping the same analysis pipeline.',
+                          loc.howItWorksBody,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                                 height: 1.45,
@@ -180,7 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icon(Icons.description_outlined, color: scheme.primary, size: 24),
                       const SizedBox(width: 10),
                       Text(
-                        'Input Text',
+                        loc.inputTextTitle,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -194,8 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     minLines: 6,
                     style: Theme.of(context).textTheme.bodyMedium,
                     decoration: InputDecoration(
-                      hintText:
-                          'Paste or type your text here... The algorithm will analyze and extract the most important sentences to create a concise summary.',
+                      hintText: loc.inputHint,
                       hintStyle: TextStyle(
                         color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
                         height: 1.4,
@@ -220,13 +218,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '$chars characters',
+                        loc.charactersCount(chars),
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                       ),
                       Text(
-                        '$words words',
+                        loc.wordsCount(words),
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -250,14 +248,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Heuristic Mode',
+                          loc.heuristicModeTitle,
                           style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Smart sentence selection',
+                          loc.heuristicModeSubtitle,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -276,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 18),
             GradientPrimaryButton(
-              label: 'Summarize text',
+              label: loc.summarizeButton,
               icon: Icons.auto_fix_high_rounded,
               enabled: _canSummarize(app),
               onPressed: _canSummarize(app) ? _startSummarize : null,
@@ -285,7 +283,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  'Turn on Heuristic Mode, or add GEMINI_API_KEY to assets/.env for AI mode.',
+                  loc.aiKeyHint,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: scheme.error,

@@ -5,7 +5,6 @@ import '../providers/app_state.dart';
 import '../widgets/app_bottom_navigation.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
-import 'insights_screen.dart';
 import 'profile_screen.dart';
 
 class MainShell extends StatelessWidget {
@@ -14,16 +13,15 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final index = app.mainTabIndex.clamp(0, 3);
+    final index = app.mainTabIndex.clamp(0, 2);
 
     return Scaffold(
       body: IndexedStack(
         index: index,
-        children: const [
-          HomeScreen(),
-          HistoryScreen(),
-          InsightsScreen(),
-          ProfileScreen(),
+        children: [
+          const HomeScreen(),
+          const HistoryScreen(),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: AppBottomNavigation(

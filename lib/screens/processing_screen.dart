@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/analysis_models.dart';
 import '../providers/app_state.dart';
 import '../services/heuristic_service.dart';
@@ -24,13 +25,6 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
   double _overallProgress = 0.12;
   bool _failed = false;
 
-  static const _steps = [
-    'Splitting text into sentences',
-    'Scoring sentence importance',
-    'Selecting top sentences',
-    'Generating summary',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -46,10 +40,15 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
     super.dispose();
   }
 
-  String _formatProcessingError(Object e) {
+  String _localizedError(AppLocalizations loc, Object e) {
+    if (e is StateError && e.message == 'gemini_api_missing') {
+      return loc.geminiApiMissing;
+    }
     final s = e.toString();
-    if (s.startsWith('Exception: ')) return s.substring('Exception: '.length);
-    return s;
+    if (s.contains('Gemini:') || s.contains('gemini')) {
+      return loc.geminiApiFailed;
+    }
+    return loc.summarizeFailed;
   }
 
   Future<void> _executePipeline() async {
@@ -114,20 +113,28 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
       await Future.delayed(const Duration(milliseconds: 420));
       if (!mounted) return;
 
-      await app.finalizeSummarize(originalText: text, analysis: analysis);
+      final loc = AppLocalizations.of(context)!;
+      await app.finalizeSummarize(
+        originalText: text,
+        analysis: analysis,
+        defaultEntryTitle: loc.defaultDocumentTitle,
+      );
+
       if (!mounted) return;
       await Navigator.of(context).pushReplacementNamed('/result');
     } catch (e) {
       if (!mounted) return;
       setState(() => _failed = true);
+      final locErr = AppLocalizations.of(context)!;
+      final message = _localizedError(locErr, e);
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           icon: Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
-          title: const Text('Could not summarize'),
-          content: SingleChildScrollView(child: Text(_formatProcessingError(e))),
+          title: Text(locErr.couldNotSummarize),
+          content: SingleChildScrollView(child: Text(message)),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(locErr.close)),
           ],
         ),
       );
@@ -137,6 +144,8 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final steps = [loc.stepSplit, loc.stepScore, loc.stepSelect, loc.stepGenerate];
     final scheme = Theme.of(context).colorScheme;
     final bg = scheme.brightness == Brightness.light ? const Color(0xFFF8FAFC) : Theme.of(context).scaffoldBackgroundColor;
 
@@ -166,7 +175,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
               ),
               const SizedBox(height: 22),
               Text(
-                'Analyzing Your Text',
+                loc.analyzingTitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
@@ -175,7 +184,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
               ),
               const SizedBox(height: 8),
               Text(
-                'Using heuristic algorithms to extract key insights',
+                loc.analyzingSubtitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -185,14 +194,16 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
               const SizedBox(height: 24),
               Expanded(
                 child: ListView.separated(
-                  itemCount: _steps.length,
+                  itemCount: steps.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
                     final done = _stepDone[i];
                     final active = i == _activeIndex && !done && !_failed;
                     final pending = !done && !active;
                     return _ProcessStepCard(
-                      label: _steps[i],
+                      label: steps[i],
+                      doneLabel: loc.done,
+                      processingLabel: loc.processing,
                       done: done,
                       active: active,
                       pending: pending,
@@ -208,7 +219,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Progress',
+                    loc.progress,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
@@ -245,6 +256,8 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
 class _ProcessStepCard extends StatelessWidget {
   const _ProcessStepCard({
     required this.label,
+    required this.doneLabel,
+    required this.processingLabel,
     required this.done,
     required this.active,
     required this.pending,
@@ -254,6 +267,8 @@ class _ProcessStepCard extends StatelessWidget {
   });
 
   final String label;
+  final String doneLabel;
+  final String processingLabel;
   final bool done;
   final bool active;
   final bool pending;
@@ -304,7 +319,7 @@ class _ProcessStepCard extends StatelessWidget {
                 ),
                 if (done)
                   Text(
-                    'Done',
+                    doneLabel,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: const Color(0xFF059669),
                           fontWeight: FontWeight.w700,
@@ -312,7 +327,7 @@ class _ProcessStepCard extends StatelessWidget {
                   )
                 else if (active)
                   Text(
-                    'Processing…',
+                    processingLabel,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w700,
